@@ -457,6 +457,7 @@ function sess(n){
  if(ty=='C'){const s=W.C;b=[{t:'Para entrar en calor',it:s.w},{t:'Intervalos',r:s.r,nt:'Alterna sin bajarte de la trotadora.',it:s.it},{t:'Para terminar',it:s.c.concat([['isquios','30 s por lado',60,1]]),tr:5}]}
  if(ty=='S'){const s=W.S;min=s.min;b=[{t:'Caminata',it:[s.walk]},{t:'Movilidad',nt:'Lento y respirando. Nada debe doler.',it:s.it,tr:5}]}
  if(ty=='R'){min=30;b=[{t:'Paseo',it:[['paseo','20 a 40 min afuera']]},{t:'Al volver',it:[['gato','8 lentos'],['nino','1 min',60]],tr:5}]}
+ if(n==1)b.splice(2,0,{t:'Extra con pesas',r:2,rest:30,tr:10,nt:'Mancuerna de 5 kg, con una mano apoyada en la silla. Descansa 30 s entre series.',it:[['remo','10 por lado, con 5 kg']]});
  if(n==1)b.splice(1,0,{t:'Prueba de partida',nt:'Anota tus números al terminar.',it:[['sentadilla','Cuenta cuántas haces en 1 minuto',60],['plancha','Aguanta lo que puedas con buena postura y anota los segundos']],tr:15});
  if(n==28){name='Prueba final y paseo';b.unshift({t:'Calentamiento',it:WARM,tr:5});b.splice(1,0,{t:'Prueba final',nt:'Repite la prueba del día 1 y compara.',it:[['sentadilla','Cuenta cuántas haces en 1 minuto',60],['plancha','Aguanta lo que puedas y anota los segundos']],tr:15})}
  return {n,ty,name,min,b,w};
