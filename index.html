@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<meta name="claude:search" content="App web de entrenamiento en casa de 28 días, de menos a más, con trotadora, mancuernas y colchoneta. Muestra la sesión de cada día, guía paso a paso con temporizador, descansos, ritmo musical propio y demostraciones animadas de cada ejercicio, y guarda la racha, los días hechos y las pruebas de inicio y final. Estilo de app de fitness en rojo tomate y blanco, con barra de pestañas abajo.">
+<meta name="claude:search" content="App web de entrenamiento en casa de 28 días, de menos a más, con trotadora, mancuernas y colchoneta. Muestra la sesión de cada día, guía paso a paso con temporizador, descansos, ritmo musical propio y demostraciones animadas de cada ejercicio, marca qué ejercicios son aptos para niños y guarda la racha, los días hechos y las pruebas de inicio y final. Estilo de app de fitness en rojo tomate y blanco, con barra de pestañas abajo.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -141,6 +141,7 @@ ul.l,ol.l{margin:0;padding-left:1.2em;display:grid;gap:6px}
 .plt{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 8px}
 .pbar{flex:1;height:8px;border-radius:4px;background:var(--pan2);overflow:hidden}
 .pbar i{display:block;height:100%;background:var(--acc);transition:width .3s}
+.kid{display:flex;width:fit-content;align-items:center;gap:5px;font:700 13px/1 Barlow,sans-serif;font-style:normal;padding:4px 9px 4px 7px;border-radius:999px;margin-top:5px}.kid-a{background:light-dark(#dcf1e3,#173b25);color:var(--ok)}.kid-s{background:light-dark(#faecc9,#3d2f10);color:var(--warn)}.kid-x{background:var(--pan2);color:var(--mut)}.card .kid{margin-inline:4px}.legend{display:grid;gap:8px;background:var(--pan);border-radius:14px;padding:12px 14px;margin:6px 0 14px}.legend div{display:grid;grid-template-columns:132px minmax(0,1fr);gap:10px;align-items:center;font-size:15px}.legend .kid{margin:0}
 .mrow{display:flex;align-items:center;gap:12px;width:min(640px,100%);margin-inline:auto;padding:0 16px 6px}.mrow input{flex:1;min-height:44px;accent-color:var(--acc)}.mrow input:disabled{opacity:.4}
 .pcount{font-size:14px;color:var(--mut);white-space:nowrap}
 .plb{flex:1;overflow:auto;width:min(640px,100%);margin-inline:auto;padding:4px 16px calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px}
@@ -223,6 +224,7 @@ details.tech ol{margin:0 0 10px;padding-left:1.2em}
   <div class="wrap head">
     <h2>Ejercicios</h2>
     <p class="note">Toca uno para ver la demostración, los pasos y la versión más fácil.</p>
+    <div class="legend" id="legend"></div>
     <div class="chips" id="chips"></div>
     <div class="lib" id="lib"></div>
   </div>
@@ -242,6 +244,17 @@ details.tech ol{margin:0 0 10px;padding-left:1.2em}
     <div class="sec"><h3>Tu punto de partida y tu llegada</h3>
       <p class="note" style="margin-bottom:10px">Haz la prueba el día 1 y el día 28. Se guarda solo en este dispositivo.</p>
       <div class="tests" id="tests"></div>
+    </div>
+
+    <div class="sec"><h3>Si tus niños entrenan contigo</h3>
+      <ul class="l">
+        <li>Un adulto siempre al lado, mirando la técnica.</li>
+        <li>Que sea un juego: cuenten juntos, imiten animales y túrnense para llevar el tiempo.</li>
+        <li>La mitad de repeticiones o de tiempo que tú, y paran si algo les duele.</li>
+        <li>Con los ejercicios de mancuerna, sin peso o con una botella chica. Las mancuernas, guardadas fuera de su alcance.</li>
+        <li>La trotadora es solo para adultos. Saca la llave de seguridad cuando no la uses y no los dejes jugar cerca mientras corre.</li>
+      </ul>
+      <p class="note" style="margin-top:8px">Basado en las guías de la <a href="https://healthychildren.org/English/news/Pages/Guidance-on-Resistance-Training-for-Children.aspx">Academia Americana de Pediatría</a> sobre fuerza en niños y las advertencias de la <a href="https://www.cpsc.gov/Recalls/2021/Peloton-Recalls-Tread-Plus-Treadmills-After-One-Child-Died-and-More-than-70-Incidents-Reported?language=en">CPSC</a> sobre trotadoras y niños.</p>
     </div>
 
     <div class="sec"><h3>Semáforo del dolor</h3>
@@ -422,7 +435,15 @@ isquios:{n:'Estiramiento de isquiotibiales con toalla',z:'Movilidad',pr:[['mat']
 EX.paseo={...EX.caminata,n:'Paseo al aire libre',pr:[],f:EX.caminata.f.map(([p,d,h])=>{const o={};for(const k in p){const v=p[k];o[k]=Array.isArray(v)&&/^[hf]/.test(k)?[v[0],v[1]+12]:v}return [o,d,h]}),
  p:['Sal a caminar a ritmo de conversación, de 20 a 40 minutos.','Puede ser con la familia: también cuenta.','Si estás muy cansado, descansa del todo hoy.'],e:['Convertirlo en una carrera.'],fa:'Camina menos rato, pero sal.'};
 
-const ZONES=['Todos','Piernas','Core','Tren superior','Cardio','Movilidad'];
+const ZONES=['Todos','Para niños','Piernas','Core','Tren superior','Cardio','Movilidad'];
+const KID={};'marcha gato puente sentadilla birddog deadbug plancha inclinada zancada talones nino flexor isquios paseo'.split(' ').forEach(k=>KID[k]='a');'sentadillaPeso remo pressPiso curl bisagra'.split(' ').forEach(k=>KID[k]='s');'caminata trote'.split(' ').forEach(k=>KID[k]='x');
+const KL={a:'Apto niños 6+',s:'Niños sin peso',x:'Solo adultos'};
+const KN={a:'Apto para niños desde 6 años, con un adulto al lado y la mitad de repeticiones o de tiempo.',s:'Con niños, hazlo sin peso o con una botella chica de agua. Nunca con las mancuernas de 5 o 10 kg.',x:'Solo adultos. Mantén a los niños lejos de la trotadora encendida: la cinta puede atrapar manos, pies y ropa.'};
+const KI={a:'<circle cx="8" cy="3.5" r="2.3" fill="currentColor"/><path d="M8 6.5v4.5M4.5 8.5l3.5-1 3.5 1M8 11l-2.5 3.5M8 11l2.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/>',
+ s:'<circle cx="8" cy="3.5" r="2.3" fill="currentColor"/><path d="M8 6.5v4.5M4.5 8.5l3.5-1 3.5 1M8 11l-2.5 3.5M8 11l2.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/>',
+ x:'<circle cx="8" cy="8" r="6.3" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M3.6 12.4l8.8-8.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'};
+const kb=k=>{const c=KID[k]||'a';return `<em class="kid kid-${c}"><svg width="14" height="16" viewBox="0 0 16 16" aria-hidden="true">${KI[c]}</svg>${KL[c]}</em>`};
+
 
 /* ---------- Plan ---------- */
 const WARM=[['marcha','1 min',60],['gato','8 lentos'],['puente','10']];
@@ -537,7 +558,7 @@ function mount(root){root.querySelectorAll('svg.fig:not([data-m])').forEach(el=>
 
 /* ---------- Pantallas ---------- */
 const $=id=>document.getElementById(id);
-function rowH([k,lab]){const e=EX[k];return `<button class="row" data-x="${k}" data-l="${esc(lab||'')}">${fig(k)}<span><b>${esc(e.n)}</b><span>${esc(lab||'')}</span></span><span class="go" aria-hidden="true">›</span></button>`}
+function rowH([k,lab]){const e=EX[k];return `<button class="row" data-x="${k}" data-l="${esc(lab||'')}">${fig(k)}<span><b>${esc(e.n)}</b><span>${esc(lab||'')}</span>${kb(k)}</span><span class="go" aria-hidden="true">›</span></button>`}
 function blocksH(s){return s.b.map(bk=>`<div class="blk"><h4>${esc(bk.t)}${bk.r>1?' · '+bk.r+(s.ty=='C'?' veces':' rondas'):''}</h4>${bk.nt?`<p class="nt">${esc(bk.nt)}</p>`:''}${bk.it.map(rowH).join('')}</div>`).join('')}
 const mainEx=s=>{const b=s.b.find(x=>x.t=='Circuito'||x.t=='Intervalos'||x.t=='Caminata'||x.t=='Paseo');return (b||s.b[0]).it[0][0]};
 const countEx=s=>build(s).filter(x=>!x.rest).length;
@@ -561,8 +582,9 @@ function renderPlan(){
  $('days').innerHTML=Array.from({length:7},(_,i)=>{const d=S.wk*7+i+1,s=sess(d);return `<button class="day${S.done[d]?' on':''}${d==n&&tn>=1&&tn<=28?' now':''}" data-day="${d}"><span class="dn">${d}</span><span class="dt">${esc(s.name)}</span><span class="ck" aria-hidden="true">${S.done[d]?'<svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>':''}</span><span class="dd">${fmtD(dayDate(d))} · ${s.ty=='R'?'20 a 40':s.min} min${S.done[d]?' · hecho':''}</span></button>`}).join('');
 }
 function renderLib(){
+ $('legend').innerHTML=['a','s','x'].map(c=>`<div>${kb(Object.keys(KID).find(k=>KID[k]==c))}<span>${KN[c]}</span></div>`).join('');
  $('chips').innerHTML=ZONES.map(z=>`<button data-z="${z}" aria-pressed="${S.zone==z}">${z}</button>`).join('');
- $('lib').innerHTML=Object.keys(EX).filter(k=>S.zone=='Todos'||EX[k].z==S.zone).map(k=>`<button class="card" data-x="${k}">${fig(k)}<b>${esc(EX[k].n)}</b><small>${EX[k].z}</small></button>`).join('');
+ $('lib').innerHTML=Object.keys(EX).filter(k=>S.zone=='Todos'||(S.zone=='Para niños'?KID[k]!='x':EX[k].z==S.zone)).map(k=>`<button class="card" data-x="${k}">${fig(k)}<b>${esc(EX[k].n)}</b><small>${EX[k].z}</small>${kb(k)}</button>`).join('');
  mount($('lib'));
 }
 const TESTS=[['sq','Sentadillas a silla en 1 min'],['pl','Plancha (segundos)'],['ci','Cintura (cm), opcional'],['pe','Peso (kg), opcional']];
@@ -586,7 +608,7 @@ const ov=$('ov'),sheet=$('sheet');let back=null,lastF=null;
 function openSheet(html){lastF=lastF||document.activeElement;sheet.innerHTML=html;ov.hidden=false;document.body.classList.add('lock');mount(sheet);sheet.scrollTop=0;sheet.querySelector('button')?.focus()}
 function closeSheet(){ov.hidden=true;sheet.innerHTML='';delete sheet.dataset.day;back=null;document.body.classList.remove('lock');lastF?.focus?.();lastF=null}
 const X='<svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
-function exH(k,lab){const e=EX[k];return `${fig(k,'big')}<h3>${esc(e.n)}</h3>${lab?`<p class="pld">${esc(lab)}</p>`:''}<p class="lbl">Cómo se hace</p><ol class="l">${e.p.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><p class="lbl">Evita</p><ul class="l">${e.e.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="tip"><b>Más fácil:</b> ${esc(e.fa)}${e.di?`<br><b>Más difícil:</b> ${esc(e.di)}`:''}${e.c?`<br><b>Cuida:</b> ${esc(e.c)}`:''}</div>`}
+function exH(k,lab){const e=EX[k];return `${fig(k,'big')}<h3>${esc(e.n)}</h3>${kb(k)}<p class="note" style="margin-top:6px">${KN[KID[k]]}</p>${lab?`<p class="pld">${esc(lab)}</p>`:''}<p class="lbl">Cómo se hace</p><ol class="l">${e.p.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><p class="lbl">Evita</p><ul class="l">${e.e.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="tip"><b>Más fácil:</b> ${esc(e.fa)}${e.di?`<br><b>Más difícil:</b> ${esc(e.di)}`:''}${e.c?`<br><b>Cuida:</b> ${esc(e.c)}`:''}</div>`}
 function showEx(k,lab,from){back=from||null;delete sheet.dataset.day;openSheet(`<div class="shh">${back?`<button class="ib t" data-back>‹ Volver</button>`:'<span></span>'}<button class="ib" data-close aria-label="Cerrar">${X}</button></div>${exH(k,lab)}`)}
 function showDay(d){const s=sess(d);back=null;openSheet(`<div class="shh"><span class="tk">Día ${d} · ${fmtD(dayDate(d))}</span><button class="ib" data-close aria-label="Cerrar">${X}</button></div><h2>${esc(s.name)}</h2><p class="meta" style="margin:6px 0 14px"><span>${s.ty=='R'?'20 a 40':s.min} min</span><span>Semana ${s.w+1}: ${esc(WK[s.w].tema)}</span></p>${blocksH(s)}<div class="acts"><button class="btn w" data-play="${d}">${S.done[d]?'Repetir la sesión':'Empezar sesión guiada'}</button><button class="btn o w" data-mark="${d}">${S.done[d]?'Desmarcar este día':'Marcar como hecho'}</button></div>`);sheet.dataset.day=d}
 
@@ -636,7 +658,7 @@ function show(){const st=P.st[P.i],N=P.st.filter(x=>!x.rest).length,k=P.st.slice
   plb.innerHTML=`<p class="plk">${tit}${st.round?' · sigue la ronda '+st.round+' de '+st.R:''}</p><div class="ring rest"><svg viewBox="0 0 128 128"><circle class="rb" cx="64" cy="64" r="54"/><circle class="rf" id="rg" cx="64" cy="64" r="54" stroke-dasharray="${CIRC}" stroke-dashoffset="0"/></svg><b id="tm">${mmss(P.dur)}</b></div><p class="note" style="text-align:center">${st.get?'Ponte en posición.':'Respira hondo y toma agua si quieres.'}</p><p class="lbl" style="margin:0">Sigue</p><div class="nextup">${fig(st.k)}<span><b>${esc(e.n)}</b><br><span class="note">${esc(st.lab||'')}</span></span></div><div class="ctl"><button class="btn o" id="pAdd">+15 s</button><span></span><button class="btn" id="pNext">Saltar</button></div>`;
   say((st.get?'Prepárate. ':'Descanso. ')+'Sigue: '+e.n);
  }else{const timed=!!st.sec;
-  plb.innerHTML=`<p class="plk">${esc(st.bt)}${st.R>1?' · ronda '+st.r+' de '+st.R:''}</p>${fig(st.k)}<h2>${esc(e.n)}</h2><p class="pld">${esc(st.lab||'')}${st.side?' · cambia de lado a la mitad':''}</p>${timed?`<div class="ring"><svg viewBox="0 0 128 128"><circle class="rb" cx="64" cy="64" r="54"/><circle class="rf" id="rg" cx="64" cy="64" r="54" stroke-dasharray="${CIRC}" stroke-dashoffset="0"/></svg><b id="tm">${mmss(P.dur)}</b></div>`:`<div class="reps"><div class="big">${esc(repBig(st.lab))}</div><small>${/min/.test(st.lab||'')?'Marca Listo cuando termines':'Sin apuro, con buena técnica'} · <span id="tm">0:00</span></small></div>`}<details class="tech"><summary>Cómo se hace</summary><ol>${e.p.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><p style="margin-bottom:10px"><b>Más fácil:</b> ${esc(e.fa)}</p></details><div class="ctl"><button class="btn o" id="pPrev" aria-label="Paso anterior"${P.i==0?' disabled':''}>‹</button>${timed?`<button class="btn g" id="pPause">Pausa</button>`:'<span></span>'}<button class="btn" id="pNext">${timed?'Siguiente':'Listo'}</button></div>`;
+  plb.innerHTML=`<p class="plk">${esc(st.bt)}${st.R>1?' · ronda '+st.r+' de '+st.R:''}</p>${fig(st.k)}<h2>${esc(e.n)}</h2><p class="pld">${esc(st.lab||'')}${st.side?' · cambia de lado a la mitad':''}</p>${kb(st.k)}${timed?`<div class="ring"><svg viewBox="0 0 128 128"><circle class="rb" cx="64" cy="64" r="54"/><circle class="rf" id="rg" cx="64" cy="64" r="54" stroke-dasharray="${CIRC}" stroke-dashoffset="0"/></svg><b id="tm">${mmss(P.dur)}</b></div>`:`<div class="reps"><div class="big">${esc(repBig(st.lab))}</div><small>${/min/.test(st.lab||'')?'Marca Listo cuando termines':'Sin apuro, con buena técnica'} · <span id="tm">0:00</span></small></div>`}<details class="tech"><summary>Cómo se hace</summary><ol>${e.p.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><p style="margin-bottom:10px"><b>Más fácil:</b> ${esc(e.fa)}</p></details><div class="ctl"><button class="btn o" id="pPrev" aria-label="Paso anterior"${P.i==0?' disabled':''}>‹</button>${timed?`<button class="btn g" id="pPause">Pausa</button>`:'<span></span>'}<button class="btn" id="pNext">${timed?'Siguiente':'Listo'}</button></div>`;
   say(e.n+'. '+(st.lab||''));
  }
  mount(plb);plb.scrollTop=0;
