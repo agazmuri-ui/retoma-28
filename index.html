@@ -133,6 +133,9 @@ ul.l,ol.l{margin:0;padding-left:1.2em;display:grid;gap:6px}
 .ib.t{border-radius:999px;font-weight:600}
 .sheet .fig.big{width:100%;height:auto;background:var(--pan);border-radius:16px;margin-bottom:12px}
 .lbl{font-weight:700;color:var(--acc);margin:14px 0 6px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.tags .kid{margin:0;white-space:normal;line-height:1.2;max-width:100%}.card .tags{margin-inline:4px}.mub{background:light-dark(#e2ebf7,#1b2a3d);color:light-dark(#1e4f8c,#93bdee)}.mub svg,.kid svg{flex:none}
+.mu{display:block;font-style:normal;font-size:14px;font-weight:600;color:var(--acc);margin:2px 0 0;line-height:1.3}.sheet .mu,.plb .mu{font-size:16px}
+.kg{font:700 19px/1.25 Barlow,sans-serif;background:var(--soft);color:var(--ink);border-radius:12px;padding:9px 13px;width:fit-content;margin:8px 0 0}
 .tip{background:var(--pan);border-radius:14px;padding:12px 14px;margin-top:12px;font-size:15px}
 .acts{display:grid;gap:8px;margin-top:16px}
 /* player */
@@ -435,6 +438,10 @@ isquios:{n:'Estiramiento de isquiotibiales con toalla',z:'Movilidad',pr:[['mat']
 EX.paseo={...EX.caminata,n:'Paseo al aire libre',pr:[],f:EX.caminata.f.map(([p,d,h])=>{const o={};for(const k in p){const v=p[k];o[k]=Array.isArray(v)&&/^[hf]/.test(k)?[v[0],v[1]+12]:v}return [o,d,h]}),
  p:['Sal a caminar a ritmo de conversación, de 20 a 40 minutos.','Puede ser con la familia: también cuenta.','Si estás muy cansado, descansa del todo hoy.'],e:['Convertirlo en una carrera.'],fa:'Camina menos rato, pero sal.'};
 
+const WT={remo:'Peso: una mancuerna de 5 kg (semanas 1 a 3) y de 7 kg (semana 4).',pressPiso:'Peso: dos mancuernas de 5 kg (semanas 1 a 3) y de 7 kg (semana 4).',curl:'Peso: dos mancuernas de 5 kg.',bisagra:'Peso: dos mancuernas de 5 kg (semana 3) y de 7 kg (semana 4).',sentadillaPeso:'Peso: una mancuerna de 5 kg (semana 3) y de 7 kg (semana 4).'};
+const MU={marcha:'Calentamiento: todo el cuerpo',gato:'Movilidad: columna y espalda',puente:'Fuerza: glúteos y parte de atrás de los muslos',sentadilla:'Fuerza: piernas y glúteos',sentadillaPeso:'Fuerza: piernas y glúteos',birddog:'Equilibrio y fuerza: abdomen, espalda baja y glúteos',deadbug:'Fuerza: abdomen',plancha:'Fuerza: abdomen y hombros',remo:'Fuerza: espalda y brazos',inclinada:'Fuerza: pecho, hombros y brazos',pressPiso:'Fuerza: pecho y brazos',curl:'Fuerza: bíceps',bisagra:'Fuerza: glúteos, parte de atrás de los muslos y espalda baja',zancada:'Fuerza y equilibrio: piernas y glúteos',talones:'Fuerza y equilibrio: pantorrillas y tobillos',caminata:'Cardio: corazón y piernas',trote:'Cardio: corazón y piernas',paseo:'Cardio suave: corazón y piernas',nino:'Movilidad: espalda y caderas',flexor:'Movilidad: parte delantera de la cadera',isquios:'Movilidad: parte de atrás de los muslos'};
+const TI={Fuerza:'<path d="M2 8h12M4 5v6M12 5v6M2.5 6.5v3M13.5 6.5v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/>',Cardio:'<path d="M8 13.5S2.5 10 2.5 6.3A2.8 2.8 0 0 1 8 5a2.8 2.8 0 0 1 5.5 1.3C13.5 10 8 13.5 8 13.5z" fill="currentColor"/>',Movilidad:'<path d="M2 10c2-4 4-4 6 0s4 4 6 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/>',Equilibrio:'<path d="M8 3v10M3 6h10M4.5 6l-2 4h4zM11.5 6l-2 4h4z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" fill="none"/>',Calentamiento:'<path d="M8 2c2 3-1 4 1 7a3 3 0 1 1-5 1c0-2 2-3 2-5 1 1 1 2 2-3z" fill="currentColor"/>'};
+const tags=k=>{const m=MU[k]||'',w=m.split(/[: ]/)[0],ic=TI[w]||TI.Fuerza;return `<span class="tags"><em class="kid mub"><svg width="14" height="16" viewBox="0 0 16 16" aria-hidden="true">${ic}</svg>${m}</em>${kb(k)}</span>`};
 const ZONES=['Todos','Para niños','Piernas','Core','Tren superior','Cardio','Movilidad'];
 const KID={};'marcha gato puente sentadilla birddog deadbug plancha inclinada zancada talones nino flexor isquios paseo'.split(' ').forEach(k=>KID[k]='a');'sentadillaPeso remo pressPiso curl bisagra'.split(' ').forEach(k=>KID[k]='s');'caminata trote'.split(' ').forEach(k=>KID[k]='x');
 const KL={a:'Apto niños 6+',s:'Niños sin peso',x:'Solo adultos'};
@@ -451,22 +458,22 @@ const COOL=[['isquios','30 s por lado',60,1],['flexor','30 s por lado',60,1],['n
 const WK=[
 {tema:'Crear el hábito',min:20,txt:'Sesiones de 20 minutos. Termina cada una sintiendo que podías hacer un poco más: la técnica va primero.',
  A:{r:2,it:[['sentadilla','8 a 10'],['puente','10'],['birddog','6 por lado'],['talones','12'],['plancha','20 s con rodillas apoyadas',20]]},
- B:{r:2,it:[['remo','10 por lado'],['inclinada','8'],['pressPiso','10'],['deadbug','6 por lado'],['plancha','20 s con rodillas apoyadas',20]]},
+ B:{r:2,it:[['remo','10 por lado · una mancuerna de 5 kg'],['inclinada','8'],['pressPiso','10 · dos mancuernas de 5 kg'],['deadbug','6 por lado'],['plancha','20 s con rodillas apoyadas',20]]},
  C:{w:[['caminata','3 min suave',180]],r:4,it:[['trote','2 min suave',120],['caminata','2 min enérgica',120]],c:[['caminata','1 min suave',60]]},
  S:{min:20,walk:['caminata','12 min a ritmo cómodo',720],it:[['gato','10 lentos'],['deadbug','6 por lado'],['isquios','30 s por lado',60,1],['flexor','30 s por lado',60,1],['nino','1 min',60]]}},
 {tema:'Sumar una ronda',min:25,txt:'Sesiones de 25 minutos. La fuerza pasa a 3 rondas y los trotes a 3 minutos.',
  A:{r:3,it:[['sentadilla','10 a 12'],['puente','12, con 2 s arriba'],['birddog','8 por lado'],['talones','15'],['plancha','25 s, con rodillas o completa',25]]},
- B:{r:3,it:[['remo','12 por lado'],['inclinada','10'],['pressPiso','12'],['curl','10'],['deadbug','8 por lado']]},
+ B:{r:3,it:[['remo','12 por lado · una mancuerna de 5 kg'],['inclinada','10'],['pressPiso','12 · dos mancuernas de 5 kg'],['curl','10 · dos mancuernas de 5 kg'],['deadbug','8 por lado']]},
  C:{w:[['caminata','3 min suave',180]],r:5,it:[['trote','3 min suave',180],['caminata','1 min enérgica',60]],c:[['caminata','2 min suave',120]]},
  S:{min:25,walk:['caminata','15 min, con algo de inclinación si se puede',900],it:[['gato','10 lentos'],['birddog','6 por lado'],['isquios','30 s por lado',60,1],['flexor','30 s por lado',60,1],['nino','1 min',60]]}},
 {tema:'Sumar peso',min:30,txt:'Sesiones de 30 minutos. Entran la mancuerna en la sentadilla, la zancada atrás y la bisagra de cadera.',
- A:{r:3,n:'Usa un peso con el que las 2 últimas repeticiones cuesten, sin perder la forma.',it:[['sentadillaPeso','10, con 5 kg'],['zancada','6 por lado'],['bisagra','10, con peso liviano'],['puente','15'],['birddog','8 por lado'],['plancha','30 s',30]]},
- B:{r:3,n:'Si el remo y el press se sienten fáciles, sube un poco el peso.',it:[['remo','12 por lado'],['inclinada','12'],['pressPiso','12'],['curl','12'],['deadbug','10 por lado'],['plancha','30 s',30]]},
+ A:{r:3,n:'Usa un peso con el que las 2 últimas repeticiones cuesten, sin perder la forma.',it:[['sentadillaPeso','10 · una mancuerna de 5 kg'],['zancada','6 por lado'],['bisagra','10 · dos mancuernas de 5 kg'],['puente','15'],['birddog','8 por lado'],['plancha','30 s',30]]},
+ B:{r:3,n:'Si te sobran repeticiones, la semana 4 sube a 7 kg en el remo y el press.',it:[['remo','12 por lado · una mancuerna de 5 kg'],['inclinada','12'],['pressPiso','12 · dos mancuernas de 5 kg'],['curl','12 · dos mancuernas de 5 kg'],['deadbug','10 por lado'],['plancha','30 s',30]]},
  C:{w:[['caminata','4 min suave',240]],r:3,it:[['trote','6 min suave',360],['caminata','2 min enérgica',120]],c:[['caminata','2 min suave',120]]},
  S:{min:28,walk:['caminata','18 min con inclinación suave',1080],it:[['gato','10 lentos'],['birddog','8 por lado'],['deadbug','8 por lado'],['isquios','30 s por lado',60,1],['flexor','30 s por lado',60,1],['nino','1 min',60]]}},
 {tema:'Consolidar y medir',min:35,txt:'Sesiones de 35 minutos. Trotes de 12 minutos y, el día 28, la prueba final para comparar con el día 1.',
- A:{r:3,n:'Si te sientes bien, haz una cuarta ronda.',it:[['sentadillaPeso','12'],['zancada','8 por lado'],['bisagra','12'],['puente','15, con 2 s arriba'],['talones','20'],['plancha','35 a 40 s',40]]},
- B:{r:3,n:'Si te sientes bien, haz una cuarta ronda.',it:[['remo','12 a 15 por lado'],['inclinada','12 a 15'],['pressPiso','15'],['curl','12'],['deadbug','10 por lado'],['plancha','40 s',40]]},
+ A:{r:3,n:'Si te sientes bien, haz una cuarta ronda.',it:[['sentadillaPeso','12 · una mancuerna de 7 kg'],['zancada','8 por lado'],['bisagra','12 · dos mancuernas de 7 kg'],['puente','15, con 2 s arriba'],['talones','20'],['plancha','35 a 40 s',40]]},
+ B:{r:3,n:'Si te sientes bien, haz una cuarta ronda.',it:[['remo','12 a 15 por lado · una mancuerna de 7 kg'],['inclinada','12 a 15'],['pressPiso','15 · dos mancuernas de 7 kg'],['curl','12 · dos mancuernas de 5 kg'],['deadbug','10 por lado'],['plancha','40 s',40]]},
  C:{w:[['caminata','4 min suave',240]],r:2,it:[['trote','12 min suave',720],['caminata','2 min enérgica',120]],c:[['caminata','3 min suave',180]]},
  S:{min:30,walk:['caminata','20 min con inclinación suave',1200],it:[['gato','10 lentos'],['birddog','8 por lado'],['deadbug','8 por lado'],['isquios','30 s por lado',60,1],['flexor','30 s por lado',60,1],['nino','1 min',60]]}}];
 const P1=['A','C','B','S','A','C','R'],P2=['B','C','A','S','B','C','R'];
@@ -478,7 +485,7 @@ function sess(n){
  if(ty=='C'){const s=W.C;b=[{t:'Para entrar en calor',it:s.w},{t:'Intervalos',r:s.r,nt:'Alterna sin bajarte de la trotadora.',it:s.it},{t:'Para terminar',it:s.c.concat([['isquios','30 s por lado',60,1]]),tr:5}]}
  if(ty=='S'){const s=W.S;min=s.min;b=[{t:'Caminata',it:[s.walk]},{t:'Movilidad',nt:'Lento y respirando. Nada debe doler.',it:s.it,tr:5}]}
  if(ty=='R'){min=30;b=[{t:'Paseo',it:[['paseo','20 a 40 min afuera']]},{t:'Al volver',it:[['gato','8 lentos'],['nino','1 min',60]],tr:5}]}
- if(n==1)b.splice(2,0,{t:'Extra con pesas',r:2,rest:30,tr:10,nt:'Mancuerna de 5 kg, con una mano apoyada en la silla. Descansa 30 s entre series.',it:[['remo','10 por lado, con 5 kg']]});
+ if(n==1)b.splice(2,0,{t:'Extra con pesas',r:2,rest:30,tr:10,nt:'Mancuerna de 5 kg, con una mano apoyada en la silla. Descansa 30 s entre series.',it:[['remo','10 por lado · una mancuerna de 5 kg']]});
  if(n==1)b.splice(1,0,{t:'Prueba de partida',nt:'Anota tus números al terminar.',it:[['sentadilla','Cuenta cuántas haces en 1 minuto',60],['plancha','Aguanta lo que puedas con buena postura y anota los segundos']],tr:15});
  if(n==28){name='Prueba final y paseo';b.unshift({t:'Calentamiento',it:WARM,tr:5});b.splice(1,0,{t:'Prueba final',nt:'Repite la prueba del día 1 y compara.',it:[['sentadilla','Cuenta cuántas haces en 1 minuto',60],['plancha','Aguanta lo que puedas y anota los segundos']],tr:15})}
  return {n,ty,name,min,b,w};
@@ -558,7 +565,7 @@ function mount(root){root.querySelectorAll('svg.fig:not([data-m])').forEach(el=>
 
 /* ---------- Pantallas ---------- */
 const $=id=>document.getElementById(id);
-function rowH([k,lab]){const e=EX[k];return `<button class="row" data-x="${k}" data-l="${esc(lab||'')}">${fig(k)}<span><b>${esc(e.n)}</b><span>${esc(lab||'')}</span>${kb(k)}</span><span class="go" aria-hidden="true">›</span></button>`}
+function rowH([k,lab]){const e=EX[k];return `<button class="row" data-x="${k}" data-l="${esc(lab||'')}">${fig(k)}<span><b>${esc(e.n)}</b><span>${esc(lab||'')}</span>${tags(k)}</span><span class="go" aria-hidden="true">›</span></button>`}
 function blocksH(s){return s.b.map(bk=>`<div class="blk"><h4>${esc(bk.t)}${bk.r>1?' · '+bk.r+(s.ty=='C'?' veces':' rondas'):''}</h4>${bk.nt?`<p class="nt">${esc(bk.nt)}</p>`:''}${bk.it.map(rowH).join('')}</div>`).join('')}
 const mainEx=s=>{const b=s.b.find(x=>x.t=='Circuito'||x.t=='Intervalos'||x.t=='Caminata'||x.t=='Paseo');return (b||s.b[0]).it[0][0]};
 const countEx=s=>build(s).filter(x=>!x.rest).length;
@@ -584,7 +591,7 @@ function renderPlan(){
 function renderLib(){
  $('legend').innerHTML=['a','s','x'].map(c=>`<div>${kb(Object.keys(KID).find(k=>KID[k]==c))}<span>${KN[c]}</span></div>`).join('');
  $('chips').innerHTML=ZONES.map(z=>`<button data-z="${z}" aria-pressed="${S.zone==z}">${z}</button>`).join('');
- $('lib').innerHTML=Object.keys(EX).filter(k=>S.zone=='Todos'||(S.zone=='Para niños'?KID[k]!='x':EX[k].z==S.zone)).map(k=>`<button class="card" data-x="${k}">${fig(k)}<b>${esc(EX[k].n)}</b><small>${EX[k].z}</small>${kb(k)}</button>`).join('');
+ $('lib').innerHTML=Object.keys(EX).filter(k=>S.zone=='Todos'||(S.zone=='Para niños'?KID[k]!='x':EX[k].z==S.zone)).map(k=>`<button class="card" data-x="${k}">${fig(k)}<b>${esc(EX[k].n)}</b>${tags(k)}</button>`).join('');
  mount($('lib'));
 }
 const TESTS=[['sq','Sentadillas a silla en 1 min'],['pl','Plancha (segundos)'],['ci','Cintura (cm), opcional'],['pe','Peso (kg), opcional']];
@@ -608,7 +615,7 @@ const ov=$('ov'),sheet=$('sheet');let back=null,lastF=null;
 function openSheet(html){lastF=lastF||document.activeElement;sheet.innerHTML=html;ov.hidden=false;document.body.classList.add('lock');mount(sheet);sheet.scrollTop=0;sheet.querySelector('button')?.focus()}
 function closeSheet(){ov.hidden=true;sheet.innerHTML='';delete sheet.dataset.day;back=null;document.body.classList.remove('lock');lastF?.focus?.();lastF=null}
 const X='<svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
-function exH(k,lab){const e=EX[k];return `${fig(k,'big')}<h3>${esc(e.n)}</h3>${kb(k)}<p class="note" style="margin-top:6px">${KN[KID[k]]}</p>${lab?`<p class="pld">${esc(lab)}</p>`:''}<p class="lbl">Cómo se hace</p><ol class="l">${e.p.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><p class="lbl">Evita</p><ul class="l">${e.e.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="tip"><b>Más fácil:</b> ${esc(e.fa)}${e.di?`<br><b>Más difícil:</b> ${esc(e.di)}`:''}${e.c?`<br><b>Cuida:</b> ${esc(e.c)}`:''}</div>`}
+function exH(k,lab){const e=EX[k];return `${fig(k,'big')}<h3>${esc(e.n)}</h3>${tags(k)}<p class="note" style="margin-top:6px">${KN[KID[k]]}</p>${lab?`<p class="pld">${esc(lab)}</p>`:''}<p class="lbl">Cómo se hace</p><ol class="l">${e.p.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${WT[k]?`<p class="kg">${WT[k]}</p>`:''}<p class="lbl">Evita</p><ul class="l">${e.e.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="tip"><b>Más fácil:</b> ${esc(e.fa)}${e.di?`<br><b>Más difícil:</b> ${esc(e.di)}`:''}${e.c?`<br><b>Cuida:</b> ${esc(e.c)}`:''}</div>`}
 function showEx(k,lab,from){back=from||null;delete sheet.dataset.day;openSheet(`<div class="shh">${back?`<button class="ib t" data-back>‹ Volver</button>`:'<span></span>'}<button class="ib" data-close aria-label="Cerrar">${X}</button></div>${exH(k,lab)}`)}
 function showDay(d){const s=sess(d);back=null;openSheet(`<div class="shh"><span class="tk">Día ${d} · ${fmtD(dayDate(d))}</span><button class="ib" data-close aria-label="Cerrar">${X}</button></div><h2>${esc(s.name)}</h2><p class="meta" style="margin:6px 0 14px"><span>${s.ty=='R'?'20 a 40':s.min} min</span><span>Semana ${s.w+1}: ${esc(WK[s.w].tema)}</span></p>${blocksH(s)}<div class="acts"><button class="btn w" data-play="${d}">${S.done[d]?'Repetir la sesión':'Empezar sesión guiada'}</button><button class="btn o w" data-mark="${d}">${S.done[d]?'Desmarcar este día':'Marcar como hecho'}</button></div>`);sheet.dataset.day=d}
 
@@ -655,14 +662,15 @@ function show(){const st=P.st[P.i],N=P.st.filter(x=>!x.rest).length,k=P.st.slice
  $('pbar').style.width=(P.i/P.st.length*100)+'%';$('pcount').textContent=k+' de '+N;
  const e=EX[st.k];
  if(st.rest){const tit=st.get?'Prepárate':'Descanso';
-  plb.innerHTML=`<p class="plk">${tit}${st.round?' · sigue la ronda '+st.round+' de '+st.R:''}</p><div class="ring rest"><svg viewBox="0 0 128 128"><circle class="rb" cx="64" cy="64" r="54"/><circle class="rf" id="rg" cx="64" cy="64" r="54" stroke-dasharray="${CIRC}" stroke-dashoffset="0"/></svg><b id="tm">${mmss(P.dur)}</b></div><p class="note" style="text-align:center">${st.get?'Ponte en posición.':'Respira hondo y toma agua si quieres.'}</p><p class="lbl" style="margin:0">Sigue</p><div class="nextup">${fig(st.k)}<span><b>${esc(e.n)}</b><br><span class="note">${esc(st.lab||'')}</span></span></div><div class="ctl"><button class="btn o" id="pAdd">+15 s</button><span></span><button class="btn" id="pNext">Saltar</button></div>`;
-  say((st.get?'Prepárate. ':'Descanso. ')+'Sigue: '+e.n);
+  plb.innerHTML=`<p class="plk">${tit}${st.round?' · sigue la ronda '+st.round+' de '+st.R:''}</p><div class="ring rest"><svg viewBox="0 0 128 128"><circle class="rb" cx="64" cy="64" r="54"/><circle class="rf" id="rg" cx="64" cy="64" r="54" stroke-dasharray="${CIRC}" stroke-dashoffset="0"/></svg><b id="tm">${mmss(P.dur)}</b></div><p class="note" style="text-align:center">${st.get?'Ponte en posición.':'Respira hondo y toma agua si quieres.'}</p>${kgOf(st.lab)?`<p class="kg">Toma ${esc(kgOf(st.lab))}</p>`:''}<p class="lbl" style="margin:0">Sigue</p><div class="nextup">${fig(st.k)}<span><b>${esc(e.n)}</b><br><span class="note">${esc(st.lab||'')}</span></span></div><div class="ctl"><button class="btn o" id="pAdd">+15 s</button><span></span><button class="btn" id="pNext">Saltar</button></div>`;
+  say((st.get?'Prepárate. ':'Descanso. ')+'Sigue: '+e.n+(kgOf(st.lab)?', con '+kgOf(st.lab):''));
  }else{const timed=!!st.sec;
-  plb.innerHTML=`<p class="plk">${esc(st.bt)}${st.R>1?' · ronda '+st.r+' de '+st.R:''}</p>${fig(st.k)}<h2>${esc(e.n)}</h2><p class="pld">${esc(st.lab||'')}${st.side?' · cambia de lado a la mitad':''}</p>${kb(st.k)}${timed?`<div class="ring"><svg viewBox="0 0 128 128"><circle class="rb" cx="64" cy="64" r="54"/><circle class="rf" id="rg" cx="64" cy="64" r="54" stroke-dasharray="${CIRC}" stroke-dashoffset="0"/></svg><b id="tm">${mmss(P.dur)}</b></div>`:`<div class="reps"><div class="big">${esc(repBig(st.lab))}</div><small>${/min/.test(st.lab||'')?'Marca Listo cuando termines':'Sin apuro, con buena técnica'} · <span id="tm">0:00</span></small></div>`}<details class="tech"><summary>Cómo se hace</summary><ol>${e.p.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><p style="margin-bottom:10px"><b>Más fácil:</b> ${esc(e.fa)}</p></details><div class="ctl"><button class="btn o" id="pPrev" aria-label="Paso anterior"${P.i==0?' disabled':''}>‹</button>${timed?`<button class="btn g" id="pPause">Pausa</button>`:'<span></span>'}<button class="btn" id="pNext">${timed?'Siguiente':'Listo'}</button></div>`;
+  plb.innerHTML=`<p class="plk">${esc(st.bt)}${st.R>1?' · ronda '+st.r+' de '+st.R:''}</p>${fig(st.k)}<h2>${esc(e.n)}</h2><p class="pld">${esc(st.lab||'')}${st.side?' · cambia de lado a la mitad':''}</p>${kgOf(st.lab)?`<p class="kg">${esc(kgOf(st.lab))}</p>`:''}${tags(st.k)}${timed?`<div class="ring"><svg viewBox="0 0 128 128"><circle class="rb" cx="64" cy="64" r="54"/><circle class="rf" id="rg" cx="64" cy="64" r="54" stroke-dasharray="${CIRC}" stroke-dashoffset="0"/></svg><b id="tm">${mmss(P.dur)}</b></div>`:`<div class="reps"><div class="big">${esc(repBig(st.lab))}</div><small>${/min/.test(st.lab||'')?'Marca Listo cuando termines':'Sin apuro, con buena técnica'} · <span id="tm">0:00</span></small></div>`}<details class="tech"><summary>Cómo se hace</summary><ol>${e.p.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><p style="margin-bottom:10px"><b>Más fácil:</b> ${esc(e.fa)}</p></details><div class="ctl"><button class="btn o" id="pPrev" aria-label="Paso anterior"${P.i==0?' disabled':''}>‹</button>${timed?`<button class="btn g" id="pPause">Pausa</button>`:'<span></span>'}<button class="btn" id="pNext">${timed?'Siguiente':'Listo'}</button></div>`;
   say(e.n+'. '+(st.lab||''));
  }
  mount(plb);plb.scrollTop=0;
 }
+function kgOf(l){const m=String(l||'').split(' · ')[1];return m&&/kg/.test(m)?m:''}
 function repBig(l){const m=String(l||'').match(/^\d+( a \d+)?/);return m?m[0]:'Listo'}
 function nextStep(){if(!P)return;if(P.i<P.st.length-1){P.i++;show()}else finish()}
 function prevStep(){if(!P||P.i==0)return;P.i--;while(P.i>0&&P.st[P.i].rest)P.i--;show()}
