@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<meta name="claude:search" content="App web de entrenamiento en casa de 28 días, de menos a más, con trotadora, mancuernas y colchoneta. Muestra la sesión de cada día, guía paso a paso con temporizador, descansos y demostraciones animadas de cada ejercicio, y guarda la racha, los días hechos y las pruebas de inicio y final. Estilo de app de fitness en rojo tomate y blanco, con barra de pestañas abajo.">
+<meta name="claude:search" content="App web de entrenamiento en casa de 28 días, de menos a más, con trotadora, mancuernas y colchoneta. Muestra la sesión de cada día, guía paso a paso con temporizador, descansos, ritmo musical propio y demostraciones animadas de cada ejercicio, y guarda la racha, los días hechos y las pruebas de inicio y final. Estilo de app de fitness en rojo tomate y blanco, con barra de pestañas abajo.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -141,6 +141,7 @@ ul.l,ol.l{margin:0;padding-left:1.2em;display:grid;gap:6px}
 .plt{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 8px}
 .pbar{flex:1;height:8px;border-radius:4px;background:var(--pan2);overflow:hidden}
 .pbar i{display:block;height:100%;background:var(--acc);transition:width .3s}
+.mrow{display:flex;align-items:center;gap:12px;width:min(640px,100%);margin-inline:auto;padding:0 16px 6px}.mrow input{flex:1;min-height:44px;accent-color:var(--acc)}.mrow input:disabled{opacity:.4}
 .pcount{font-size:14px;color:var(--mut);white-space:nowrap}
 .plb{flex:1;overflow:auto;width:min(640px,100%);margin-inline:auto;padding:4px 16px calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px}
 .plb .fig{width:100%;height:auto;max-height:38vh;background:var(--pan);border-radius:18px}
@@ -301,6 +302,7 @@ details.tech ol{margin:0 0 10px;padding-left:1.2em}
     <span class="pcount" id="pcount"></span>
     <button class="ib t" id="snd" aria-pressed="true">Sonido</button>
   </div>
+  <div class="mrow"><button class="ib t" id="mus" aria-pressed="true">Música</button><input type="range" id="vol" min="0" max="1" step="0.05" value="0.5" aria-label="Volumen de la música"></div>
   <div class="plb" id="plb"></div>
 </div>
 
@@ -484,7 +486,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 let S;
 function load(extra){
  let st=null;try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
- S=Object.assign({start:ymd(new Date()),done:{},feel:{},test:{},snd:true,wk:0,zone:'Todos'},st||{},extra||{});
+ S=Object.assign({start:ymd(new Date()),done:{},feel:{},test:{},snd:true,mus:true,vol:.5,wk:0,zone:'Todos'},st||{},extra||{});
  save();
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -589,17 +591,44 @@ function showDay(d){const s=sess(d);back=null;openSheet(`<div class="shh"><span 
 
 /* ---------- Sonido y voz ---------- */
 let AC=null;
-function beep(fr,d){if(!S.snd)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.frequency.value=fr;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
-function say(t){if(!S.snd)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';u.rate=1.03;speechSynthesis.speak(u)}catch(e){}}
+function beep(fr,d){if(!S.snd)return;duck(true);setTimeout(()=>duck(false),d*1000+150);try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.frequency.value=fr;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
+function say(t){if(!S.snd)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';u.rate=1.03;duck(true);u.onend=u.onerror=()=>duck(false);speechSynthesis.speak(u)}catch(e){}}
+
+
+/* ---------- Música: ritmo propio con Web Audio ---------- */
+const M={mode:null,next:0,step:0,timer:null,g:null,duck:null,noise:null,dt:0};
+const CH=[[45,57,60,64],[41,53,57,60],[48,55,60,64],[43,55,59,62]];
+const hz=n=>440*2**((n-69)/12);
+function mInit(){if(M.g||!AC)return;M.g=AC.createGain();M.duck=AC.createGain();M.g.gain.value=0;M.g.connect(M.duck);M.duck.connect(AC.destination);const len=AC.sampleRate,b=AC.createBuffer(1,len,len),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;M.noise=b}
+function mVol(){if(!M.g)return;const v=S.mus&&M.mode&&!(P&&P.pa)?(M.mode=='ex'?1:.6)*S.vol*.55:0;M.g.gain.setTargetAtTime(v,AC.currentTime,.25)}
+function mMode(m){M.mode=m;if(!AC)return;mInit();mVol();if(m&&!M.timer){M.next=AC.currentTime+.05;M.step=0;M.timer=setInterval(mSched,25)}if(!m&&M.timer){clearInterval(M.timer);M.timer=null}}
+function duck(on){if(!M.duck)return;clearTimeout(M.dt);M.duck.gain.setTargetAtTime(on?.3:1,AC.currentTime,on?.03:.25);if(on)M.dt=setTimeout(()=>duck(false),5000)}
+function mSched(){if(!M.mode)return;const ex=M.mode=='ex',spb=60/(ex?116:84)/4;if(M.next<AC.currentTime)M.next=AC.currentTime+.02;while(M.next<AC.currentTime+.12){mStep(M.step,M.next,ex,spb);M.next+=spb;M.step=(M.step+1)%64}}
+function env(node,t,a,peak,dec){const g=AC.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+dec);node.connect(g);g.connect(M.g);return g}
+function kick(t,v){const o=AC.createOscillator();o.type='sine';o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);env(o,t,.003,v,.28);o.start(t);o.stop(t+.35)}
+function nz(t,type,f,v,dec){const s=AC.createBufferSource();s.buffer=M.noise;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;s.connect(fl);env(fl,t,.002,v,dec);s.start(t,Math.random()*.5);s.stop(t+dec+.05)}
+function tone(f,t,type,v,a,dec,lp){const o=AC.createOscillator();o.type=type;o.frequency.value=f;let n=o;if(lp){const fl=AC.createBiquadFilter();fl.type='lowpass';fl.frequency.value=lp;fl.Q.value=3;o.connect(fl);n=fl}env(n,t,a,v,dec);o.start(t);o.stop(t+a+dec+.05)}
+function mStep(s,t,ex,spb){const i=s%16,ch=CH[Math.floor(s/16)%4];
+ if(ex){
+  if(i%4==0)kick(t,.9);
+  if(i==4||i==12){nz(t,'bandpass',1800,.3,.14);tone(190,t,'triangle',.12,.002,.08)}
+  if(i%2==1)nz(t,'highpass',7000,i%4==3?.07:.04,.04);
+  if(i%4==2)tone(hz(ch[0]+(i==14?12:0)),t,'sawtooth',.22,.005,spb*1.6,700);
+  if(i==0||i==3||i==6||i==8||i==11)tone(hz(ch[1+(i%3)]+12),t,'triangle',.05,.004,.22);
+ }else{
+  if(i==0){for(const n of ch.slice(1))tone(hz(n),t,'triangle',.06,.6,spb*16,1400);kick(t,.35)}
+  if(i==8)tone(hz(ch[0]),t,'sine',.16,.02,spb*6);
+  if(i%4==2)nz(t,'highpass',8000,.02,.05);
+ }}
 
 /* ---------- Sesión guiada ---------- */
 let P=null;const pl=$('pl'),plb=$('plb');
 const mmss=s=>Math.floor(s/60)+':'+pad(Math.floor(s%60));
 const CIRC=2*Math.PI*54;
-function play(n){closeSheet();const s=sess(n);P={n,s,st:build(s),i:0};try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}
- $('snd').setAttribute('aria-pressed',S.snd);pl.hidden=false;document.body.classList.add('lock');show()}
+function play(n){closeSheet();const s=sess(n);P={n,s,st:build(s),i:0};try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume();mInit()}catch(e){}
+ syncMus();$('snd').setAttribute('aria-pressed',S.snd);pl.hidden=false;document.body.classList.add('lock');show()}
 function show(){const st=P.st[P.i],N=P.st.filter(x=>!x.rest).length,k=P.st.slice(0,P.i+1).filter(x=>!x.rest).length;
- P.dur=st.rest||st.sec||0;P.t0=performance.now();P.pa=false;P.left=P.dur*1000;P.last=-1;P.half=false;P.over=false;
+ P.dur=st.rest||st.sec||0;mMode(st.rest?'rest':'ex');P.t0=performance.now();P.pa=false;P.left=P.dur*1000;P.last=-1;P.half=false;P.over=false;
  $('pbar').style.width=(P.i/P.st.length*100)+'%';$('pcount').textContent=k+' de '+N;
  const e=EX[st.k];
  if(st.rest){const tit=st.get?'Prepárate':'Descanso';
@@ -614,12 +643,12 @@ function show(){const st=P.st[P.i],N=P.st.filter(x=>!x.rest).length,k=P.st.slice
 function repBig(l){const m=String(l||'').match(/^\d+( a \d+)?/);return m?m[0]:'Listo'}
 function nextStep(){if(!P)return;if(P.i<P.st.length-1){P.i++;show()}else finish()}
 function prevStep(){if(!P||P.i==0)return;P.i--;while(P.i>0&&P.st[P.i].rest)P.i--;show()}
-function finish(){const n=P.n;S.done[n]=true;save();P.over=true;$('pbar').style.width='100%';beep(880,.2);setTimeout(()=>beep(1175,.3),220);say('Sesión completa. Muy bien.');
+function finish(){const n=P.n;S.done[n]=true;save();P.over=true;mMode(null);$('pbar').style.width='100%';beep(880,.2);setTimeout(()=>beep(1175,.3),220);say('Sesión completa. Muy bien.');
  const test=n==1||n==28;
  plb.innerHTML=`<div class="done"><div class="chk"><svg width="52" height="52" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h2>Día ${n} hecho</h2><p class="note">${streak()} días de racha · ${doneCount()} de 28 · ${minTotal()} minutos en total</p>${test?`<p>Anota tus números de la prueba en <b>Progreso</b>.</p>`:''}<p class="lbl" style="margin:8px 0 0">¿Cómo te sentiste?</p><div class="feel">${['Fácil','Justo','Difícil'].map(x=>`<button class="btn ${S.feel[n]==x?'':'o'}" data-feel="${x}">${x}</button>`).join('')}</div><p class="note" id="feelMsg">${feelMsg(S.feel[n])}</p><button class="btn w" id="pEnd" data-go="${test?'progreso':'hoy'}">${test?'Anotar la prueba':'Volver al inicio'}</button></div>`;
  renderAll()}
 function feelMsg(f){return f=='Fácil'?'Buena señal. Si se repite, suma repeticiones o un poco de peso.':f=='Justo'?'Así se avanza: esfuerzo justo y técnica limpia.':f=='Difícil'?'Para la próxima, usa la versión más fácil en lo que más costó.':''}
-function exitPlay(){P=null;pl.hidden=true;plb.innerHTML='';document.body.classList.remove('lock');try{speechSynthesis.cancel()}catch(e){}}
+function exitPlay(){mMode(null);P=null;pl.hidden=true;plb.innerHTML='';document.body.classList.remove('lock');try{speechSynthesis.cancel()}catch(e){}}
 function tick(now){
  for(const g of live){if(!g.el.isConnected){live.delete(g);continue}draw(g,poseAt(g.e,now/1000))}
  if(P&&!P.over){const st=P.st[P.i],tm=$('tm');
@@ -647,14 +676,17 @@ document.addEventListener('click',ev=>{const t=ev.target.closest('button,a');if(
  if(t.id=='pNext'){nextStep();return}
  if(t.id=='pPrev'){prevStep();return}
  if(t.id=='pAdd'&&P){P.left+=15000;P.dur+=15;return}
- if(t.id=='pPause'&&P){const now=performance.now();if(P.pa){P.t0=now;P.pa=false;t.textContent='Pausa'}else{P.left=Math.max(0,P.left-(now-P.t0));P.pa=true;t.textContent='Seguir'}return}
+ if(t.id=='pPause'&&P){const now=performance.now();if(P.pa){P.t0=now;P.pa=false;t.textContent='Pausa'}else{P.left=Math.max(0,P.left-(now-P.t0));P.pa=true;t.textContent='Seguir'}mVol();return}
  if(t.id=='pEnd'){const go=t.dataset.go;exitPlay();location.hash=go;route();return}
  if(t.id=='plx'){exitPlay();return}
+ if(t.id=='mus'){S.mus=!S.mus;save();syncMus();try{AC&&AC.resume()}catch(e){};mVol();return}
  if(t.id=='snd'){S.snd=!S.snd;save();t.setAttribute('aria-pressed',S.snd);t.textContent=S.snd?'Sonido':'Silencio';if(!S.snd)try{speechSynthesis.cancel()}catch(e){};return}
 });
 ov.addEventListener('click',e=>{if(e.target===ov)closeSheet()});
 addEventListener('keydown',e=>{if(e.key=='Escape'){if(!ov.hidden)closeSheet();else if(P)exitPlay()}});
 $('start').addEventListener('change',e=>{if(e.target.value){S.start=e.target.value;S.wk=Math.floor((curN()-1)/7);save();renderAll()}});
+$('vol').addEventListener('input',e=>{S.vol=+e.target.value;save();mVol()});
+function syncMus(){const b=$('mus');b.setAttribute('aria-pressed',S.mus);b.textContent=S.mus?'Música':'Sin música';$('vol').value=S.vol;$('vol').disabled=!S.mus}
 $('tests').addEventListener('input',e=>{const k=e.target.dataset.t;if(!k)return;S.test[k]=e.target.value;save();renderProg()});
 
 /* ---------- Inicio ---------- */
