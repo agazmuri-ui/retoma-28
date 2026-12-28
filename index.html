@@ -467,7 +467,7 @@ Rig.prototype.solve = function (ps) {
 };
 
 // ---------------- exercises (pose generators) ----------------
-let THUMB = 0.6; let NECK0 = -16, NECKF = 44, PIVX = -0.06, WRZ = 0.05, POLEZ = -0.06;
+let HFLEXR = -1.2, HTWR = -1.6, HFLEX = 1.2, HTW = 1.6, PTW = 0, BEND = 24, NINO = 18, NINOB = 0, NINON = -20; let THUMB = 0.6; let NECK0 = -16, NECKF = 44, PIVX = -0.06, WRZ = 0.05, POLEZ = -0.06;
 function Exercises(rig) {
   const J = rig.J, L = rig.len, sg = { L: 1, R: -1 };
   const fwd = a => [0, -Math.sin(rad(a)), -Math.cos(rad(a))];
@@ -545,6 +545,176 @@ function Exercises(rig) {
       });
       return { P, bend: rad(-3 * f), neck: rad(NECK0 + NECKF * f), arms, legs, curl: { L: 0.15, R: 0.15 }, thumb: 0.15, breath: 0.014 * Math.sin(k * 2 * Math.PI / 3.8) };
     } };
+  // ======== more exercises (built from floor contacts upward, so hands and feet stay planted) ========
+  const hipC = V.mul(V.add(J.hipL, J.hipR), 0.5), shC = V.mul(V.add(J.shL, J.shR), 0.5);
+  const ARM = L.uarm + L.farm, FOOT = V.len(V.sub(J.toeL, J.anL));
+  const body = (hipW, upW, fwdW) => { const z = V.norm(upW); const f0 = V.sub(fwdW, V.mul(z, V.dot(fwdW, z))); const y = V.mul(V.norm(f0), -1); const x = V.cross(y, z);
+    const R = M3.cols(x, y, z); return { R, t: V.sub(hipW, M3.vec(R, hipC)) }; };
+  const ph = (x, a, b) => ease((x - a) / (b - a));          // eased 0..1 between times a and b
+  const cyc = (x, k) => { let f = 0; for (const [a, b, v0, v1] of k) if (x >= a) f = x >= b ? v1 : v0 + (v1 - v0) * easeIO((x - a) / (b - a)); return f; };
+  const planted = s => restFoot(s);
+  const breath = (k, T) => 0.012 * Math.sin(k * 2 * Math.PI / T);
+  const hang = (s, P, fwd) => { const sh = A.ap(P, J['sh' + s]); return { wr: V.add(sh, [0.02 * sg[s], fwd || 0, -ARM * 0.97]), pole: [0.15 * sg[s], 1, 0] }; };
+  const tipToe = (s, lift) => { // heel raise pivoting on the ball of the foot
+    const toe = J['toe' + s].slice(), d = V.sub(J['an' + s], toe); const a = Math.asin(Math.min(0.9, lift / FOOT));
+    const R = M3.axis([1, 0, 0], a); return { an: V.add(toe, M3.vec(R, d)), toe, pole: [0.05 * sg[s], -1, 0], up: M3.vec(R, [0, 0, 1]) }; };
+  E.talones = { T: 2.8, props: ['chair'], cam: { yaw: -42, pitch: 4, dist: 3.85, target: [-0.12, 0, 0.88], fov: 30 },
+    pose(t, k) { const x = t * this.T; const f = cyc(x, [[0, 1.0, 0, 1], [1.4, 2.6, 1, 0]]);
+      const lift = 0.05 * f; const legs = { L: tipToe('L', lift), R: tipToe('R', lift) }; const dz = legs.L.an[2] - J.anL[2];
+      const P = { R: M3.I(), t: [0, 0, dz] }; const arms = { L: arm('L', 0, 10, 6, P), R: { wr: [-0.285, 0.02, 0.925], pole: [-0.5, 0.6, -0.2], wristFlex: 0.5 } };
+      return { P, bend: 0, neck: 0, arms, legs, curl: { L: 0.55, R: 0.75 }, thumb: 0.6, breath: breath(k, 3.2), effort: f * 0.5 }; },
+    extras: () => ({ props: [{ kind: 'chair', M: [0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, -0.49, 0.02, 0, 1] }] }) };
+  E.bisagra = { T: 3.8, props: ['db'], cam: { yaw: 80, pitch: 6, dist: 3.85, target: [0, 0.05, 0.85], fov: 30 },
+    pose(t, k) { const x = t * this.T; const f = cyc(x, [[0, 1.6, 0, 1], [1.9, 3.2, 1, 0]]);
+      const a = rad(62 * f), hip = [0, 0.11 * f, hipC[2] - 0.035 * f];
+      const P = body(hip, [0, -Math.sin(a), Math.cos(a)], [0, -Math.cos(a), -Math.sin(a)]);
+      const legs = { L: planted('L'), R: planted('R') }; legs.L.pole = [0.05, -1, 0]; legs.R.pole = [-0.05, -1, 0];
+      const arms = { L: hang('L', P, -0.02), R: hang('R', P, -0.02) };
+      return { P, bend: 0, neck: rad(-8 * f), arms, legs, curl: { L: 1.25, R: 1.25 }, thumb: 1.0, breath: breath(k, 3.8), effort: f, grip: 'LR' }; } };
+  E.sentadillaPeso = { T: 4.4, props: ['db', 'chair'], cam: { yaw: 70, pitch: 6, dist: 3.85, target: [0, 0.08, 0.82], fov: 30 },
+    pose(t, k) { const x = t * this.T; const f = cyc(x, [[0, 1.8, 0, 1], [2.1, 3.4, 1, 0]]);
+      const a = rad(30 * f), hip = [0, 0.15 * f, hipC[2] - 0.37 * f];
+      const P = body(hip, [0, -Math.sin(a), Math.cos(a)], [0, -Math.cos(a), -Math.sin(a)]);
+      const legs = { L: planted('L'), R: planted('R') }; legs.L.pole = [0.25, -1, 0]; legs.R.pole = [-0.25, -1, 0];
+      const arms = {}; ['L', 'R'].forEach(s => { arms[s] = { wr: A.ap(P, [0.04 * sg[s], -0.16, 1.2]), pole: M3.vec(P.R, [0.6 * sg[s], 0.3, -1]), wristFlex: -0.3 }; });
+      return { P, bend: 0, neck: rad(-6 * f), arms, legs, curl: { L: 0.95, R: 0.95 }, thumb: 0.7, breath: breath(k, 4.4), effort: f, goblet: true }; },
+    extras: () => ({ props: [{ kind: 'chair', M: [-1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0.36, 0, 1] }] }) };
+  // ---- supine base (same frame as the bridge) ----
+  const supP0 = () => { const Rb = M3.mul(M3.axis([0, 0, 1], -Math.PI / 2), M3.axis([1, 0, 0], -Math.PI / 2)); return { R: Rb, t: [-1.12, 0, 0.112] }; };
+  const supFeet = (P, s, kneeUp) => { const hip = A.ap(P, J['hip' + s]); const pel = A.ap(P, hipC);
+    const an = [pel[0] - 0.43, hip[1] * 1.25, J['an' + s][2] + 0.026]; const fd = V.norm(V.sub(J['toe' + s], J['an' + s]));
+    return { an, toe: V.add(an, V.mul(V.norm([-1, fd[0] * 0.3, 0]), FOOT)), pole: [0.25, hip[1] * 0.6, 1], up: [0, 0, 1] }; };
+  const supArmFloor = (P, s) => { const sh = A.ap(P, J['sh' + s]); const pel = A.ap(P, hipC); return { wr: [pel[0] + 0.12, sh[1] * 1.3, WRZ], pole: [0.1, sh[1] * 1.6, POLEZ] }; };
+  E.pressPiso = { T: 3.4, props: ['db', 'mat'], cam: { yaw: 22, pitch: 22, dist: 3.6, target: [-0.05, 0, 0.3], fov: 30 },
+    pose(t, k) { const x = t * this.T; const f = cyc(x, [[0, 1.0, 0, 1], [1.3, 3.0, 1, 0]]);
+      const P = supP0(); const legs = { L: supFeet(P, 'L'), R: supFeet(P, 'R') }; const arms = {};
+      ['L', 'R'].forEach(s => { const sh = A.ap(P, J['sh' + s]); const out = Math.sign(sh[1]);
+        const el = V.add(sh, [-0.17, out * 0.19, -0.075]); const lo = V.add(el, [0.0, -out * 0.02, 0.255]); const hi = V.add(sh, [-0.02, -out * 0.03, ARM * 0.985]);
+        arms[s] = { wr: V.lerp(lo, hi, f), pole: [-0.3, out, -0.4 + 0.4 * f] }; });
+      return { P, bend: 0, neck: rad(NECK0), arms, legs, curl: { L: 1.25, R: 1.25 }, thumb: 1.0, breath: breath(k, 3.4), effort: f, grip: 'LR' }; },
+    extras: () => ({ props: [{ kind: 'mat', M: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -0.05, 0, 0, 1] }], contacts: [[0.35, 0, 0, 0.32], [-0.2, 0, 0, 0.25]] }) };
+  E.deadbug = { T: 6.4, props: ['mat'], cam: { yaw: 22, pitch: 20, dist: 3.6, target: [-0.05, 0, 0.35], fov: 30 },
+    pose(t, k) { const x = t * this.T; const P = supP0();
+      const a = cyc(x, [[0.3, 1.6, 0, 1], [1.9, 3.0, 1, 0]]), b = cyc(x, [[3.5, 4.8, 0, 1], [5.1, 6.2, 1, 0]]);
+      const legs = {}, arms = {};
+      ['L', 'R'].forEach(s => { const hip = A.ap(P, J['hip' + s]); const e = s === 'L' ? a : b;
+        const kn0 = V.add(hip, [0, 0, L.thigh * 0.99]); const an0 = V.add(kn0, [-L.shin * 0.97, 0, -0.03]);
+        const an1 = V.add(hip, [-(L.thigh + L.shin) * 0.95, hip[1] * 0.15, 0.13]);
+        const an = V.lerp(an0, an1, e); const toe = V.add(an, V.norm([-0.6, 0, 0.8 - 0.75 * e]).map(v => v * FOOT));
+        legs[s] = { an, toe, pole: [0.2, hip[1], 1], up: V.norm([0.8, 0, 0.6]) };
+        const sh = A.ap(P, J['sh' + s]); const o = s === 'L' ? b : a;    // opposite arm goes overhead
+        const up = V.add(sh, [0.02, -Math.sign(sh[1]) * 0.03, ARM * 0.985]); const over = V.add(sh, [ARM * 0.95, Math.sign(sh[1]) * 0.05, 0.12]);
+        const d = V.norm(V.sub(V.lerp(up, over, o), sh)); arms[s] = { wr: V.add(sh, V.mul(d, ARM * 0.985)), pole: [0.2, Math.sign(sh[1]) * 0.6, -0.4] }; });
+      return { P, bend: 0, neck: rad(NECK0), arms, legs, curl: { L: 0.45, R: 0.45 }, thumb: 0.4, breath: breath(k, 3.2), effort: Math.max(a, b) * 0.7 }; },
+    extras: () => ({ props: [{ kind: 'mat', M: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -0.05, 0, 0, 1] }], contacts: [[0.35, 0, 0, 0.32]] }) };
+  E.isquios = { T: 6.0, props: ['mat', 'towel'], cam: { yaw: 26, pitch: 16, dist: 3.6, target: [-0.1, 0, 0.42], fov: 30 },
+    pose(t, k) { const x = t * this.T; const f = cyc(x, [[0, 1.6, 0, 1], [4.6, 5.8, 1, 0]]) * (1 + 0.04 * Math.sin(k * 2.0));
+      const P = supP0(); const legs = { L: supFeet(P, 'L') }; const hip = A.ap(P, J.hipR); const ang = rad(28 + 52 * Math.min(1, f));
+      const an = V.add(hip, [-Math.cos(ang) * LEG * 0.985, 0, Math.sin(ang) * LEG * 0.985]);
+      const toe = V.add(an, V.mul(V.norm([-Math.sin(ang) * 0.3 - Math.cos(ang) * 0.2, 0, Math.cos(ang) * 0.3 + 0.75]), FOOT));
+      legs.R = { an, toe, pole: [0.1, -0.2, 1], up: V.norm([-Math.cos(ang), 0, Math.sin(ang)]) };
+      const arms = {}; const sole = V.add(an, V.mul(V.norm(V.sub(toe, an)), 0.06));
+      ['L', 'R'].forEach(s => { const sh = A.ap(P, J['sh' + s]); const d = V.norm(V.sub(sole, sh)); arms[s] = { wr: V.add(sh, V.mul(d, ARM * 0.82)), pole: [0.0, Math.sign(sh[1]) * 1, -0.6] }; });
+      return { P, bend: 0, neck: rad(NECK0), arms, legs, curl: { L: 1.1, R: 1.1 }, thumb: 0.9, breath: breath(k, 4.0), effort: 0.3, towel: sole }; },
+    extras: (ps, X) => ({ props: [{ kind: 'mat', M: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -0.05, 0, 0, 1] }], contacts: [[0.35, 0, 0, 0.32]] }) };
+  // ---- treadmill walk and jog: stance feet move back with the belt, so they never slide on it ----
+  const gait = (T, beta, stride, lift, bob, armSw, elbow, lean) => ({ T, props: ['tread'], cam: { yaw: 72, pitch: 5, dist: 4.1, target: [0, 0.05, 0.95], fov: 30 },
+    pose(t, k) { const z0 = 0.133; const legs = {}, arms = {}; let air = 1;
+      ['L', 'R'].forEach(s => { const p = (t + (s === 'L' ? 0 : 0.5)) % 1; let y, h, pitch;
+        if (p < beta) { const u = p / beta; y = -stride / 2 + stride * u; h = 0; pitch = u < 0.12 ? -14 * (1 - u / 0.12) : u > 0.75 ? 26 * (u - 0.75) / 0.25 : 0; air = 0; }
+        else { const u = (p - beta) / (1 - beta); y = stride / 2 - stride * easeIO(u); h = lift * Math.sin(Math.PI * Math.min(1, u * 1.15)); pitch = 26 * (1 - ease(u * 1.6)) - 14 * ease((u - 0.6) / 0.4); }
+        const an0 = [J['an' + s][0], J['an' + s][1] + y, J['an' + s][2] + z0 + h]; const R = M3.axis([1, 0, 0], rad(pitch));
+        const d = V.sub(J['toe' + s], J['an' + s]); let an = an0;
+        if (pitch > 0 && h < 0.01) { const toe = [J['toe' + s][0], J['toe' + s][1] + y + d[1] * 0, z0 + J['toe' + s][2]]; an = V.add(toe, M3.vec(R, V.mul(d, -1))); }
+        legs[s] = { an, toe: V.add(an, M3.vec(R, d)), pole: [0.05 * sg[s], -1, 0.1], up: M3.vec(R, [0, 0, 1]) }; });
+      const ph2 = (t * 2) % 1; const hz = hipC[2] + z0 - bob * (0.5 + 0.5 * Math.cos(ph2 * 2 * Math.PI)) + (air ? bob * 0.8 : 0) - 0.015;
+      const yaw = rad(5) * Math.sin(t * 2 * Math.PI); const a = rad(lean);
+      const P = body([0, 0.02, hz], [0, -Math.sin(a), Math.cos(a)], [Math.sin(yaw), -Math.cos(yaw), 0]);
+      ['L', 'R'].forEach(s => { const sw = Math.sin((t + (s === 'L' ? 0.5 : 0)) * 2 * Math.PI); arms[s] = arm(s, armSw * sw, elbow + 12 * Math.max(0, sw), 8, P); });
+      return { P, bend: 0, neck: rad(-a * 57 * 0.6), side: -yaw * 0.6, arms, legs, curl: { L: 0.6, R: 0.6 }, thumb: 0.5, breath: breath(k, 2.0), effort: 0.3, belt: k * stride / (T * beta) }; },
+    extras: () => ({ props: [{ kind: 'tread', M: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0.05, 0, 1] }] }) });
+  const LEG = L.thigh + L.shin;
+  E.caminata = gait(1.15, 0.62, 0.62, 0.075, 0.018, 22, 18, 2);
+  E.trote = gait(0.74, 0.40, 0.72, 0.13, 0.03, 32, 85, 6);
+  // ---- hands and knees family (head toward +x, along the mat) ----
+  const MZ = 0.008, KZ = MZ + 0.05, WZ = MZ + 0.062;
+  const kneelLeg = (s, hipW, back) => { const kn = V.add(hipW, [0, 0, -L.thigh * 0.995]); kn[2] = Math.max(kn[2], KZ);
+    const an = [kn[0] - L.shin * 0.985, kn[1], KZ + 0.01]; return { an, toe: V.add(an, [-FOOT * 0.97, 0, -0.035]), pole: [0.35, 0, -1], up: [0, 0, -1] }; };
+  const flatHand = (wr, fwd, s) => ({ wr, pole: [-0.3, 0, 0], wristFlex: s === 'R' ? HFLEXR : HFLEX, twist: s === 'R' ? HTWR : HTW, flat: fwd });
+  const quad = (bendA, neckA, ext) => { // ext: {arm:'L'|'R', leg:'L'|'R', f}
+    const hz = KZ + L.thigh * 0.99, sz = WZ + ARM * 0.965; const TL = V.len(V.sub(shC, hipC)); const dz = sz - hz, dx = Math.sqrt(Math.max(TL * TL - dz * dz, 0.01));
+    const hip = [-0.3, 0, hz]; let P = body(hip, [dx, 0, dz], [0, 0, -1]); P = A.mul(A.rotAbout(hip, [0, 1, 0], -bendA * 0.5), P); const legs = {}, arms = {};
+    ['L', 'R'].forEach(s => { const hs = A.ap(P, J['hip' + s]); legs[s] = kneelLeg(s, hs);
+      const sh = A.ap(P, J['sh' + s]); arms[s] = flatHand([sh[0] + 0.01, sh[1] * 1.05, WZ], 1, s);
+      if (ext && ext.f > 0) {
+        if (ext.leg === s) { const e = ext.f; const an = V.lerp(legs[s].an, V.add(hs, [-LEG * 0.97, 0, 0.02]), e); const toe = V.lerp(legs[s].toe, V.add(an, [-FOOT * 0.6, 0, -FOOT * 0.75]), e);
+          legs[s] = { an, toe, pole: [0.35 * (1 - e), 0, -1], up: V.norm(V.lerp([0, 0, -1], [-0.6, 0, -0.8], e)) }; }
+        if (ext.arm === s) { const e = ext.f; arms[s] = { wr: V.lerp(arms[s].wr, V.add(sh, [ARM * 0.97, sh[1] * 0.05, 0.02]), e), pole: [0, 0, -1], wristFlex: (s === 'R' ? HFLEXR : HFLEX) * (1 - e), twist: (s === 'R' ? HTWR : HTW) * (1 - e) }; } } });
+    return { P, bend: bendA, neck: neckA, arms, legs, curl: { L: 0.12, R: 0.12 }, thumb: 0.2 }; };
+  const matM = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -0.05, 0, 0, 1];
+  const matX = () => ({ props: [{ kind: 'mat', M: matM }], contacts: [[-0.2, 0, 0, 0.35], [0.3, 0, 0, 0.25]] });
+  const qcam = { yaw: 8, pitch: 14, dist: 3.4, target: [-0.05, 0, 0.42], fov: 30 };
+  E.gato = { T: 6.0, props: ['mat'], cam: qcam,
+    pose(t, k) { const x = t * this.T; const c = cyc(x, [[0, 2.4, 0, 1], [3.0, 5.4, 1, -1]]) + cyc(x, [[5.4, 6.0, 0, 1]]);
+      const ps = quad(rad(BEND * c), rad(-22 * c - 4), null); ps.breath = 0.018 * c; ps.effort = 0.2; return ps; }, extras: matX };
+  E.birddog = { T: 7.2, props: ['mat'], cam: qcam,
+    pose(t, k) { const x = t * this.T; const a = cyc(x, [[0.2, 1.4, 0, 1], [2.6, 3.6, 1, 0]]), b = cyc(x, [[3.8, 5.0, 0, 1], [6.2, 7.2, 1, 0]]);
+      const ps = a > 0 ? quad(0, rad(-4), { arm: 'R', leg: 'L', f: a }) : quad(0, rad(-4), { arm: 'L', leg: 'R', f: b }); ps.breath = breath(k, 3.6); ps.effort = Math.max(a, b) * 0.6; return ps; }, extras: matX };
+  E.plancha = { T: 4.0, props: ['mat'], cam: { yaw: 8, pitch: 12, dist: 3.4, target: [-0.05, 0, 0.3], fov: 30 },
+    pose(t, k) { const ez = MZ + 0.045; const sz = ez + L.uarm * 0.99; const kn = [-0.45, 0, KZ]; const len = L.thigh + V.len(V.sub(shC, hipC));
+      const dz = sz - kn[2], dx = Math.sqrt(len * len - dz * dz); const dir = V.norm([dx, 0, dz]);
+      const hip = V.add(kn, V.mul(dir, L.thigh)); const P = body(hip, dir, [0, 0, -1]); const legs = {}, arms = {};
+      ['L', 'R'].forEach(s => { const hs = A.ap(P, J['hip' + s]); const kk = V.add(hs, V.mul(dir, -L.thigh)); const an = [kk[0] - L.shin * 0.985, kk[1], KZ + 0.01];
+        legs[s] = { an, toe: V.add(an, [-FOOT * 0.97, 0, -0.035]), pole: [0.3, 0, -1], up: [0, 0, -1] };
+        const sh = A.ap(P, J['sh' + s]); const el = [sh[0], sh[1] * 1.0, ez]; arms[s] = { wr: V.add(el, [L.farm * 0.97, -sh[1] * 0.35, 0.0]), pole: [0, sh[1] * 0.4, -1], wristFlex: 0, twist: PTW * sg[s] }; });
+      return { P, bend: 0, neck: rad(-6), arms, legs, curl: { L: 0.7, R: 0.7 }, thumb: 0.6, breath: breath(k, 4.0) * 1.2, effort: 0.7 }; }, extras: matX };
+  E.nino = { T: 6.0, props: ['mat'], cam: { yaw: 10, pitch: 16, dist: 3.4, target: [-0.05, 0, 0.3], fov: 30 },
+    pose(t, k) { const kn = [-0.1, 0, KZ]; const hip = [kn[0] - 0.33, 0, 0.31 + 0.01 * Math.sin(k * 2 * Math.PI / 6)]; const g = rad(NINO);
+      const P = body(hip, [Math.cos(g), 0, -Math.sin(g)], [0, 0, -1]); const legs = {}, arms = {};
+      ['L', 'R'].forEach(s => { const hs = A.ap(P, J['hip' + s]); const kk = [kn[0], hs[1] * 1.1, KZ]; const an = [kk[0] - L.shin * 0.985, kk[1] * 0.8, KZ + 0.01];
+        legs[s] = { an, toe: V.add(an, [-FOOT * 0.97, 0, -0.035]), pole: V.sub(kk, V.mul(V.add(hs, an), 0.5)), up: [0, 0, -1] };
+        const sh = A.ap(P, J['sh' + s]); arms[s] = { wr: [sh[0] + ARM * 0.9, sh[1] * 1.1, WZ - 0.02], pole: [0, 0, 1], wristFlex: 0, twist: 0 }; });
+      return { P, bend: rad(NINOB), neck: rad(NINON), arms, legs, curl: { L: 0.1, R: 0.1 }, thumb: 0.2, breath: 0.02 * Math.sin(k * 2 * Math.PI / 6), effort: 0 }; }, extras: matX };
+  E.flexor = { T: 6.0, props: ['mat'], cam: { yaw: 78, pitch: 8, dist: 3.6, target: [0, 0.05, 0.6], fov: 30 },
+    pose(t, k) { const x = t * this.T; const f = cyc(x, [[0, 1.8, 0, 1], [4.4, 5.8, 1, 0]]);
+      const knR = [J.hipR[0], 0.3, KZ]; const hip = [0, 0.12 - 0.07 * f, KZ + Math.sqrt(Math.pow(L.thigh * 0.99, 2) - Math.pow(0.3 - (0.12 - 0.07 * f), 2))];
+      const P = body(hip, [0, -0.03, 1], [0, -1, 0]); const legs = {}, arms = {};
+      legs.L = Object.assign(planted('L'), { an: [J.anL[0], -0.42, J.anL[2]], toe: [J.toeL[0], -0.42 + (J.toeL[1] - J.anL[1]), J.toeL[2]], pole: [0.1, -1, 0.2] });
+      const hs = A.ap(P, J.hipR); const kk = [hs[0], 0.3, KZ]; const an = [kk[0], 0.3 + L.shin * 0.985, KZ + 0.01];
+      legs.R = { an, toe: V.add(an, [0, FOOT * 0.97, -0.035]), pole: [0, -0.4, -1], up: [0, 0, -1] };
+      ['L', 'R'].forEach(s => { const h2 = A.ap(P, J['hip' + s]); arms[s] = { wr: V.add(h2, [0.07 * sg[s], -0.01, 0.13]), pole: [sg[s], 0.4, 0] }; });
+      return { P, bend: 0, neck: 0, arms, legs, curl: { L: 0.4, R: 0.4 }, thumb: 0.5, breath: breath(k, 4.0), effort: 0.2 * f }; },
+    extras: () => ({ props: [{ kind: 'mat', M: [0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1, 0, 0, 0.0, 0, 1] }], contacts: [[0, 0, 0, 0.35]] }) };
+  // ---- with a chair or a table ----
+  E.remo = { T: 3.6, props: ['db', 'chair'], cam: { yaw: 60, pitch: 8, dist: 3.85, target: [0.05, -0.2, 0.75], fov: 30 },
+    pose(t, k) { const x = t * this.T; const f = cyc(x, [[0.2, 1.1, 0, 1], [1.5, 3.4, 1, 0]]);
+      const a = rad(68), hip = [0, 0.13, hipC[2] - 0.07]; const P = body(hip, [0, -Math.sin(a), Math.cos(a)], [0, -Math.cos(a), -Math.sin(a)]);
+      const legs = { L: Object.assign(planted('L'), { an: [J.anL[0] + 0.04, -0.12, J.anL[2]], toe: [J.toeL[0] + 0.04, -0.12 + (J.toeL[1] - J.anL[1]), J.toeL[2]], pole: [0.1, -1, 0] }), R: planted('R') };
+      legs.R.pole = [-0.1, -1, 0];
+      const shL = A.ap(P, J.shL), shR = A.ap(P, J.shR);
+      const arms = { L: flatHand([shL[0] + 0.03, shL[1] - 0.02, 0.465 + 0.055], 1), R: { wr: V.lerp(V.add(shR, [0, 0.02, -ARM * 0.965]), V.add(shR, [-0.02, 0.26, -0.24]), f), pole: [-0.2, 1, 0.3 + 0.7 * f] } };
+      arms.L.pole = [0.3, 0.3, 0];
+      return { P, bend: 0, neck: rad(-10), arms, legs, curl: { L: 0.15, R: 1.25 }, thumb: 1.0, breath: breath(k, 3.6), effort: f, grip: 'R' }; },
+    extras: (ps) => { const sh = A.ap(ps.P, J.shL); return { props: [{ kind: 'chair', M: [-1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, sh[0] + 0.03, sh[1] - 0.12, 0, 1] }] }; } };
+  E.inclinada = { T: 3.4, props: ['table'], cam: { yaw: 80, pitch: 8, dist: 4.1, target: [0, -0.2, 0.6], fov: 30 },
+    pose(t, k) { const x = t * this.T; const f = cyc(x, [[0.2, 1.8, 0, 1], [2.1, 3.1, 1, 0]]); const wz = 0.76 + 0.055;
+      const ank = [0, 0.64, 0.15]; const th = rad(51 - 17 * f); const dir = [0, -Math.cos(th), Math.sin(th)];
+      const hip = V.add(ank, V.mul(dir, LEG * 0.995)); const P = body(hip, dir, [0, -Math.sin(th), -Math.cos(th)]);
+      const legs = {}, arms = {}; ['L', 'R'].forEach(s => { const an = [J['an' + s][0], ank[1], ank[2]]; const R = M3.axis([1, 0, 0], rad(58)); const d = V.sub(J['toe' + s], J['an' + s]);
+        legs[s] = { an, toe: V.add(an, M3.vec(R, d)), pole: [0.05 * sg[s], -1, 0], up: M3.vec(R, [0, 0, 1]) };
+        arms[s] = Object.assign(flatHand([0.25 * sg[s], -0.635, wz], 1), { pole: [0.6 * sg[s], 0.6, 0.1] }); });
+      return { P, bend: 0, neck: rad(-4), arms, legs, curl: { L: 0.12, R: 0.12 }, thumb: 0.25, breath: breath(k, 3.4), effort: f }; },
+    extras: () => ({ props: [{ kind: 'table', M: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, -0.98, 0, 1] }] }) };
+  E.zancada = { T: 4.6, props: ['chair'], cam: { yaw: 75, pitch: 6, dist: 3.85, target: [-0.1, 0.2, 0.75], fov: 30 },
+    pose(t, k) { const x = t * this.T; const u = cyc(x, [[0.2, 2.0, 0, 1], [2.4, 4.2, 1, 0]]);
+      const hip = [0, 0.37 * ease(u), hipC[2] - 0.355 * Math.pow(u, 1.2)]; const P = body(hip, [0, -0.06 * u, 1], [0, -1, 0]);
+      const land = [J.anR[0], 0.80, 0.155]; const s0 = J.anR; const st = Math.min(1, u / 0.5);
+      let an = V.lerp(s0, land, ease(st)); an[2] += 0.06 * Math.sin(Math.PI * st) * (st < 1 ? 1 : 0); const pitch = rad(58 * ease(st));
+      const R = M3.axis([1, 0, 0], pitch), d = V.sub(J.toeR, J.anR);
+      const legs = { L: planted('L'), R: { an, toe: V.add(an, M3.vec(R, d)), pole: [0, -0.6, -1], up: M3.vec(R, [0, 0, 1]) } }; legs.L.pole = [0.1, -1, 0];
+      const sh = A.ap(P, J.shR); const arms = { L: arm('L', 6, 12, 8, P), R: { wr: [-0.285, 0.18, 0.925], pole: [-0.5, 0.6, -0.2], wristFlex: 0.5 } };
+      return { P, bend: 0, neck: 0, arms, legs, curl: { L: 0.55, R: 0.75 }, thumb: 0.6, breath: breath(k, 4.6), effort: u * 0.8 }; },
+    extras: () => ({ props: [{ kind: 'chair', M: [0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, -0.49, 0.18, 0, 1] }] }) };
   return E;
 }
 
@@ -589,7 +759,7 @@ const FS = `
 #extension GL_OES_standard_derivatives : enable
 precision highp float;
 varying vec3 vW; varying vec3 vN; varying vec3 vCol; varying float vOcc; varying vec3 vRest; varying vec4 vL;
-uniform vec3 uEye; uniform int uMat; uniform sampler2D uShadow; uniform vec3 uKey; uniform vec3 uFill; uniform vec3 uRim; uniform float uEffort; uniform vec4 uTint;
+uniform vec3 uEye; uniform int uMat; uniform sampler2D uShadow; uniform vec3 uKey; uniform vec3 uFill; uniform vec3 uRim; uniform float uEffort; uniform vec4 uTint; uniform float uBelt;
 float unpack(vec4 c){ return dot(c, vec4(1.0, 1.0/255.0, 1.0/65025.0, 1.0/16581375.0)); }
 float hash(vec3 p){ p = fract(p*0.3183099+0.1); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
 float noise(vec3 x){ vec3 i=floor(x); vec3 f=fract(x); f=f*f*(3.0-2.0*f);
@@ -641,6 +811,7 @@ void main(){
   else if (uMat==5){ rough = 0.08; spec = 0.06; }
   else if (uMat==6){ rough = 0.8; spec = 0.02; base *= 0.9+0.1*noise(vRest*80.0); }
   else if (uMat==7){ rough = 0.32; spec = 0.5; }
+  else if (uMat==8){ rough = 0.85; spec = 0.02; base *= 0.8 + 0.4*step(0.5, fract((vRest.y + uBelt)*9.0)); }
   vec3 kl = normalize(uKey), fl = normalize(uFill), rl = normalize(uRim);
   float sh = shadow(n);
   float nk = dot(n,kl);
@@ -745,6 +916,22 @@ Renderer.prototype._mkProps = function () {
     const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(m.I), gl.STATIC_DRAW);
     return { pos: b, nrm: nb, idx: ib, n: m.I.length }; };
   this.props.db = up(db); this.props.mat = up(mat);
+  const box = (sx, sy, sz, cx, cy, cz) => { const P = [], N = [], I = []; const h = [sx / 2, sy / 2, sz / 2];
+    [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]].forEach(([ax, sg]) => { const o = P.length / 3; const u = (ax + 1) % 3, v = (ax + 2) % 3;
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a1, b1]) => { const p = [0, 0, 0]; p[ax] = sg * h[ax]; p[u] = a1 * h[u]; p[v] = b1 * h[v]; P.push(p[0] + cx, p[1] + cy, p[2] + cz); const n = [0, 0, 0]; n[ax] = sg; N.push(...n); });
+      if (sg > 0) I.push(o, o + 1, o + 2, o, o + 2, o + 3); else I.push(o, o + 2, o + 1, o, o + 3, o + 2); });
+    return { P, N, I }; };
+  const multi = list => list.map(([parts, col, mt]) => Object.assign(up(merge(parts)), { col, mt }));
+  const legs4 = (w, d, hgt, t) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a1, b1]) => box(t, t, hgt, a1 * (w / 2 - t / 2), b1 * (d / 2 - t / 2), hgt / 2));
+  const wood = [0.16, 0.085, 0.04], wood2 = [0.30, 0.17, 0.08];
+  this.props.chair = multi([[[box(0.43, 0.42, 0.035, 0, 0, 0.448), box(0.43, 0.025, 0.2, 0, 0.2, 0.75), box(0.035, 0.035, 0.45, -0.197, 0.195, 0.655), box(0.035, 0.035, 0.45, 0.197, 0.195, 0.655)].concat(legs4(0.43, 0.42, 0.43, 0.035)), wood, 6]]);
+  this.props.table = multi([[[box(1.1, 0.68, 0.04, 0, 0, 0.74)].concat(legs4(1.02, 0.6, 0.72, 0.05)), wood2, 6]]);
+  this.props.tread = multi([
+    [[box(0.74, 1.72, 0.11, 0, 0, 0.065), box(0.08, 1.72, 0.03, 0.31, 0, 0.13), box(0.08, 1.72, 0.03, -0.31, 0, 0.13),
+      box(0.05, 0.06, 1.15, 0.33, -0.82, 0.66), box(0.05, 0.06, 1.15, -0.33, -0.82, 0.66), box(0.74, 0.12, 0.2, 0, -0.84, 1.24),
+      box(0.04, 0.34, 0.04, 0.33, -0.66, 1.02), box(0.04, 0.34, 0.04, -0.33, -0.66, 1.02)], [0.03, 0.032, 0.036], 6],
+    [[box(0.5, 1.5, 0.012, 0, 0.02, 0.127)], [0.012, 0.012, 0.013], 8]]);
+  this.props.towel = multi([[[box(0.012, 0.06, 1, 0, 0, 0.5)], [0.35, 0.1, 0.08], 6]]);
 };
 Renderer.prototype.uploadBones = function (X) {
   const d = this.boneData;
@@ -790,16 +977,16 @@ Renderer.prototype.draw = function (w, h, X, cam, extras) {
     });
     // rigid props
     props.forEach(pr => {
-      const g = this.props[pr.kind]; gl.uniform1f(u('uRigid'), 1);
+      const gs = Array.isArray(this.props[pr.kind]) ? this.props[pr.kind] : [this.props[pr.kind]]; gs.forEach(g => { gl.uniform1f(u('uRigid'), 1);
       gl.uniformMatrix4fv(u('uModel'), false, pr.M);
       const disable = ['aIds', 'aWs', 'aCol', 'aOcc', 'aRest'];
       bind('aPos', g.pos, 3, gl.FLOAT, false); bind('aNrm', g.nrm, 3, gl.FLOAT, false); bind('aRest', g.pos, 3, gl.FLOAT, false);
       ['aIds', 'aWs', 'aCol', 'aOcc'].forEach(n => { const l = att(n); if (l >= 0) gl.disableVertexAttribArray(l); });
-      const lc2 = att('aCol'); if (lc2 >= 0) gl.vertexAttrib3fv(lc2, MATCOL[pr.kind].map(x => Math.pow(x, 1 / 2.2)));
+      const lc2 = att('aCol'); if (lc2 >= 0) gl.vertexAttrib3fv(lc2, (g.col || MATCOL[pr.kind]).map(x => Math.pow(x, 1 / 2.2)));
       const lo = att('aOcc'); if (lo >= 0) gl.vertexAttrib1f(lo, 1);
-      if (!shadowPass) { gl.uniform1i(u('uMat'), pr.kind === 'db' ? 7 : 6); gl.uniform4f(u('uTint'), 0, 0, 0, 0); }
+      if (!shadowPass) { gl.uniform1i(u('uMat'), g.mt || (pr.kind === 'db' ? 7 : 6)); gl.uniform4f(u('uTint'), 0, 0, 0, 0); gl.uniform1f(u('uBelt'), (extras && extras.belt) || 0); }
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.idx); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_SHORT, 0);
-      gl.uniform1f(u('uRigid'), 0);
+      gl.uniform1f(u('uRigid'), 0); });
     });
     [...Array(8).keys()].forEach(i => { const l = gl.getAttribLocation(prog, ['aPos', 'aRest', 'aNrm', 'aIds', 'aWs', 'aCol', 'aOcc'][i] || 'x'); if (l >= 0) gl.disableVertexAttribArray(l); });
   };
@@ -832,18 +1019,24 @@ Scene.prototype.frame = function (name, time, w, h, camOver, fb, colors) {
   const props = []; const contacts = [];
   // feet / hands contacts for soft contact shadow
   ['L', 'R'].forEach(s => { const a = ps.legs[s].an, t2 = ps.legs[s].toe; if (a[2] < 0.16) contacts.push([(a[0] + t2[0]) / 2, (a[1] + t2[1]) / 2, 0, 0.09]); });
-  if (name === 'curl') ['L', 'R'].forEach(s => {
+  const grip = name === 'curl' ? 'LR' : (ps.grip || '');
+  ['L', 'R'].forEach(s => { if (grip.indexOf(s) < 0) return;
     const H = X[this.meta.bi['hand.' + s]];
     const j1 = A.ap(H, J['f21' + s]), j4 = A.ap(H, J['f51' + s]), j3 = A.ap(H, J['f31' + s]), wr = A.ap(H, J['wr' + s]);
     const ax = V.norm(V.sub(j1, j4)); const hd = V.norm(V.sub(j3, wr)); let palm = V.norm(V.cross(hd, ax));
-    if (palm[0] * (s === 'L' ? 1 : -1) > 0) palm = V.mul(palm, -1);
+    const tip = A.ap(X[this.meta.bi['f33.' + s]], J['f34' + s]); if (V.dot(V.sub(tip, j3), palm) < 0) palm = V.mul(palm, -1);
     const c = V.add(V.add(wr, V.mul(V.sub(j3, wr), 0.98)), V.add(V.mul(palm, 0.03), V.mul(ax, 0.004)));
     // model matrix: local z -> ax
     const zx = ax, xx = V.norm(V.cross(Math.abs(zx[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], zx)), yy = V.cross(zx, xx);
     props.push({ kind: 'db', M: [xx[0], xx[1], xx[2], 0, yy[0], yy[1], yy[2], 0, zx[0], zx[1], zx[2], 0, c[0], c[1], c[2], 1] });
   });
+  if (ps.goblet) { const P = ps.P; const c = A.ap(P, [0, -0.19, 1.275]); const zx = V.norm(M3.vec(P.R, [0, 0, 1])), xx = V.norm(M3.vec(P.R, [1, 0, 0])), yy = V.cross(zx, xx);
+    props.push({ kind: 'db', M: [xx[0], xx[1], xx[2], 0, yy[0], yy[1], yy[2], 0, zx[0], zx[1], zx[2], 0, c[0], c[1], c[2], 1] }); }
+  if (e.extras) { const ex = e.extras(ps, X); (ex.props || []).forEach(p => props.push(p)); (ex.contacts || []).forEach(c => contacts.push(c)); }
   if (name === 'puente') { props.push({ kind: 'mat', M: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -0.05, 0, 0, 1] }); contacts.push([0.35, 0, 0, 0.32]); contacts.push([-0.2, 0, 0, 0.25]); }
-  this.r.draw(w, h, X, cam, { props, contacts, effort: ps.effort || 0, fb, colors });
+  if (ps.towel) ['L', 'R'].forEach(s => { const H = X[this.meta.bi['hand.' + s]]; const a = A.ap(H, V.lerp(J['wr' + s], J['f31' + s], 0.75)); const d = V.sub(ps.towel, a);
+    const zx = d, xx = V.mul(V.norm(V.cross([0, 0, 1], d)), 1), yy = V.norm(V.cross(zx, xx)); props.push({ kind: 'towel', M: [xx[0], xx[1], xx[2], 0, yy[0], yy[1], yy[2], 0, zx[0], zx[1], zx[2], 0, a[0], a[1], a[2], 1] }); });
+  this.r.draw(w, h, X, cam, { props, contacts, effort: ps.effort || 0, fb, colors, belt: ps.belt || 0 });
   return ps;
 };
 
@@ -1121,7 +1314,7 @@ function mount(root){r3mount(root);root.querySelectorAll('.fig.vid:not([data-m])
 
 
 /* ---------- Entrenador 3D ---------- */
-const R3X={marcha:.65,curl:1.3,puente:1.6};
+const R3X={marcha:.65,curl:1.3,puente:1.6,talones:1.2,bisagra:1.7,sentadillaPeso:1.9,pressPiso:1.2,deadbug:1.7,isquios:2.5,caminata:.3,trote:.2,gato:1.8,birddog:2.0,plancha:1.0,nino:.5,flexor:3.0,remo:1.3,inclinada:1.9,zancada:2.2};
 const LKEY='retoma-3d-look';
 const HAIR={negro:['Negro',[.10,.08,.07]],castano:['Castaño',[.24,.15,.09]],rubio:['Rubio',[.55,.43,.26]],cobrizo:['Cobrizo',[.40,.16,.08]],canoso:['Canoso',[.50,.49,.48]]};
 const SHIRT={gris:['Gris',[.25,.255,.27]],azul:['Azul marino',[.07,.10,.21]],verde:['Verde oliva',[.15,.20,.12]],burdeo:['Burdeo',[.28,.06,.09]],blanco:['Blanco',[.58,.58,.59]],negro:['Negro',[.07,.07,.075]]};
@@ -1143,7 +1336,8 @@ function r3draw(g,now){const sc=R3.sc[LOOK.sex];if(!sc)return;const cv=g.cv;cons
  let w=Math.round(cv.clientWidth*r),h=Math.round(cv.clientHeight*r);if(!w||!h)return;const k=Math.min(1,1100/w,800/h);w=Math.round(w*k);h=Math.round(h*k);
  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;g.ver=0}
  const anim=g.big&&!reduce&&!document.hidden&&!(P&&P.pa&&g.el.closest('#plb'));
- if(!anim&&g.ver===R3.ver)return;if(anim&&now-(g.lt||0)<30&&g.ver===R3.ver)return;g.lt=now;
+ if(!anim&&g.ver===R3.ver)return;if(anim&&now-(g.lt||0)<30&&g.ver===R3.ver)return;
+ if(!anim){if(R3.bf!==now){R3.bf=now;R3.bn=0}if(++R3.bn>3)return}g.lt=now;
  const G=R3.cv;if(G.width<w||G.height<h){G.width=Math.max(G.width,w);G.height=Math.max(G.height,h)}
  try{sc.frame(g.k,anim?now/1000:R3X[g.k],w,h,null,null,{hair:HAIR[LOOK.hair][1],shirt:SHIRT[LOOK.shirt][1]});g.ctx.drawImage(G,0,G.height-h,w,h,0,0,w,h)}catch(e){r3fail();return}
  g.ver=R3.ver}
